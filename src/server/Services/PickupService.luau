@@ -2,8 +2,9 @@
 -- Burger pickups on the field: touch for a short speed burst.
 -- Dash pads (Arena parts named DashPad1..): run over one for a speed burst.
 -- (Jump pads are client-side, see src/client/Pads.luau.)
--- Swim rings (Water World only, Jim 2026-11-05): grab an orange ring in the
--- lagoon for Config.Map.water.swimRing.seconds with no water slow.
+-- Swim rings (Jim 2026-11-05): grab an orange ring in the lagoon for
+-- Config.Map.water.swimRing.seconds with no water slow. Active in every arena
+-- with Config.arenaHasWater; in Candy Factory they look like donut floaties.
 
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -66,6 +67,41 @@ local function ringModel(name: string, diameter: number, bead: number): Model
 	return m
 end
 
+-- Ring look per arena: Water World swim ring, Candy Factory donut floaty
+-- (Jim 2026-12-07). Same pickup and effect; only colours and the label change.
+type RingLook = { main: Color3, accent: Color3, label: string }
+local RING_LOOKS: { [string]: RingLook } = {
+	Water = { main = RING_COLOR, accent = Color3.new(1, 1, 1), label = "SWIM RING" },
+	Candy = { main = Color3.fromRGB(255, 120, 185), accent = Color3.fromRGB(215, 160, 95), label = "DONUT FLOATY" },
+}
+local ringLookArena = "Water" -- rings are built in the Water look
+
+local function lookFor(id: string): RingLook
+	return RING_LOOKS[id] or RING_LOOKS.Water
+end
+
+local function paintRing(m: Model, look: RingLook)
+	local i = 0
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") and d.Name == "RingBead" then
+			i += 1
+			d.Color = if i % 3 == 0 then look.accent else look.main
+		elseif d:IsA("PointLight") then
+			d.Color = look.main
+		elseif d:IsA("TextLabel") then
+			d.Text = look.label
+			d.TextColor3 = look.main
+		end
+	end
+end
+
+local function applyRingLook(id: string)
+	ringLookArena = id
+	for _, r in rings do
+		paintRing(r.model, lookFor(id))
+	end
+end
+
 type Pad = { position: Vector3, part: Part, readyAt: number }
 local pads: { Pad } = {}
 
@@ -96,7 +132,11 @@ end
 
 local function stepRings(now: number)
 	local cfg = Config.Map.water.swimRing
-	local active = MapServiceRef.currentArena() == "Water"
+	local arenaId = MapServiceRef.currentArena()
+	local active = Config.arenaHasWater(arenaId)
+	if active and arenaId ~= ringLookArena then
+		applyRingLook(arenaId)
+	end
 	for _, r in rings do
 		local available = active and now >= r.readyAt
 		local wantParent = if available then ringFolder else nil
@@ -125,6 +165,7 @@ local function stepRings(now: number)
 		local m = worn[a]
 		if on and (not m or not m.Parent) then
 			local wm = ringModel("WornSwimRing", 3.4, 0.7)
+			paintRing(wm, lookFor(ringLookArena))
 			local c = wm.PrimaryPart :: BasePart
 			c.Anchored = false
 			wm:PivotTo(a.root.CFrame * CFrame.new(0, -0.6, 0))

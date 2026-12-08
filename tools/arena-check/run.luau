@@ -1,5 +1,5 @@
 --!nocheck
--- Offline arena check: `lune run tools/arena-check/run [City|Water]`
+-- Offline arena check: `lune run tools/arena-check/run [City|Water|Candy]`
 -- Builds Core + the named theme (default City) in Lune's Roblox DOM (no
 -- Studio) and checks the gameplay contract: markers exist, kitchens are
 -- reachable, spawn / doorways / drop-offs / main street are not blocked, and
@@ -65,6 +65,23 @@ elseif themeId == "Water" then
 	local MapWater = luau.load(fs.readFile("src/server/Services/MapWater.luau"), { debugName = "MapWater", environment = waterEnv })()
 	MapWater.buildTheme(themeFolder, m)
 	sceneryMargin = 400
+elseif themeId == "Candy" then
+	-- MapCandy also does `require(script.Parent.MapBuildings)`. Lune's
+	-- luau.load resolves only one metatable level, so the Roblox globals
+	-- (Instance, Enum, CFrame...) are copied in flat.
+	local candyEnv = {}
+	for k, v in env do
+		candyEnv[k] = v
+	end
+	candyEnv.script = { Parent = { MapBuildings = "MapBuildings" } }
+	candyEnv.require = function(x)
+		assert(x == "MapBuildings", "MapCandy may only require MapBuildings here")
+		return MapBuildings
+	end
+	setmetatable(candyEnv, { __index = _G })
+	local MapCandy = luau.load(fs.readFile("src/server/Services/MapCandy.luau"), { debugName = "MapCandy", environment = candyEnv })()
+	MapCandy.buildTheme(themeFolder, m)
+	sceneryMargin = 60 -- pipes, tanks and smokestacks just past the walls (walk-through)
 else
 	error("unknown theme " .. themeId)
 end
@@ -385,9 +402,16 @@ for _, w in { "WallNorth", "WallSouth", "WallEast", "WallWest" } do
 	check(p ~= nil and p:IsA("BasePart") and p.CanCollide and p.Size.Y >= (m.wallHeight or 20) - 0.01, w .. " collidable and >= wallHeight tall")
 end
 
--- Water World wading (2026-11-04): the water you see must be the water that
--- slows you (Config.Map.water, Shared/Rules/Wading).
-if themeId == "Water" then
+-- Wading arenas (Water World 2026-11-04, Candy Factory 2026-12-07): the
+-- liquid you see must be the liquid that slows you (Config.Map.water,
+-- Shared/Rules/Wading). Part names per theme.
+local LIQUID = {
+	Water = { blocks = { LagoonWater = true, CanalWater = true }, dock = "LagoonDock", floaters = { "SwimRing", "SwimBuoy", "RubberDuck", "Ripple", "Foam" } },
+	Candy = { blocks = { ChocolateRiver = true, ChocolateCanal = true }, dock = "WaferDock", floaters = { "Marshmallow", "ChocoSwirl", "ChocoFoam" } },
+}
+check(Config.arenaHasWater(themeId) == (LIQUID[themeId] ~= nil), "Config.arenaHasWater(" .. themeId .. ") matches the liquid this check draws")
+local liquid = LIQUID[themeId]
+if liquid then
 	local w = m.water
 	check(w ~= nil, "Config.Map.water exists")
 	local depth = w.depth
@@ -403,7 +427,7 @@ if themeId == "Water" then
 	end
 	local waterParts, badTop, badBottom, stray = 0, 0, 0, 0
 	for _, p in parts do
-		if p.Name == "LagoonWater" or p.Name == "CanalWater" then
+		if liquid.blocks[p.Name] then
 			waterParts += 1
 			local minV, maxV = aabb(p)
 			if math.abs(maxV.Y - depth) > 0.02 then
@@ -432,7 +456,7 @@ if themeId == "Water" then
 	-- areas adding up, that means each zone is covered exactly once.
 	local blocks = {}
 	for _, p in parts do
-		if p.Name == "LagoonWater" or p.Name == "CanalWater" then
+		if liquid.blocks[p.Name] then
 			local minV, maxV = aabb(p)
 			table.insert(blocks, { minV, maxV })
 		end
@@ -485,7 +509,7 @@ if themeId == "Water" then
 	end
 	local docks, lowDocks = 0, 0
 	for _, p in parts do
-		if p.Name == "LagoonDock" then
+		if p.Name == liquid.dock then
 			docks += 1
 			local _, maxV = aabb(p)
 			if not p.CanCollide or maxV.Y <= depth then
@@ -497,7 +521,7 @@ if themeId == "Water" then
 	-- Floating props ride on the surface, not on the bed.
 	local sunk = 0
 	for _, p in parts do
-		if p.Name == "SwimRing" or p.Name == "SwimBuoy" or p.Name == "RubberDuck" or p.Name == "Ripple" or p.Name == "Foam" then
+		if table.find(liquid.floaters, p.Name) then
 			local minV, maxV = aabb(p)
 			if maxV.Y < depth then
 				sunk += 1

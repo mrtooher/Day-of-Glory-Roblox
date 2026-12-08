@@ -221,11 +221,34 @@ Config.GoldenBurger = {
 -- Arenas (Jim 2026-11-04): same kitchens, rooftop food and pads in every
 -- arena; the look around them changes. Players vote before each match
 -- (Shared/Rules/ArenaVote: most votes wins, tie = random, no votes = keep).
+-- water = true: the arena has knee-deep liquid in Config.Map.water.zones
+-- (wading slow, splashes, swim-ring pickups). Candy Factory (Jim 2026-12-07)
+-- fills the same zones with a chocolate river; its rings are donut floaties.
 Config.Arenas = {
-	{ id = "City", displayName = "CITY STREETS" },
-	{ id = "Water", displayName = "WATER WORLD" },
+	{ id = "City", displayName = "CITY STREETS", water = false },
+	{ id = "Water", displayName = "WATER WORLD", water = true },
+	{ id = "Candy", displayName = "CANDY FACTORY", water = true },
 }
 Config.DefaultArena = "City"
+
+local function arenaEntry(id: string?): { id: string, displayName: string, water: boolean }?
+	for _, a in Config.Arenas do
+		if a.id == id then
+			return a
+		end
+	end
+	return nil
+end
+
+function Config.arenaName(id: string): string
+	local a = arenaEntry(id)
+	return if a then a.displayName else id
+end
+
+function Config.arenaHasWater(id: string?): boolean
+	local a = arenaEntry(id)
+	return a ~= nil and a.water == true
+end
 
 -- Mid-match character switch only within this many studs of your own spawn,
 -- and not while carrying food. Between matches you can switch anywhere.

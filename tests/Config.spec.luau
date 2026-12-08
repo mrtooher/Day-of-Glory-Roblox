@@ -52,6 +52,24 @@ return function(t)
 		end
 	end)
 
+	t.test("arenas: City, Water World, Candy Factory (Jim 2026-12-07)", function()
+		local ids = {}
+		for _, a in Config.Arenas do
+			table.insert(ids, a.id)
+		end
+		t.eq(table.concat(ids, ","), "City,Water,Candy")
+		t.eq(Config.arenaName("Candy"), "CANDY FACTORY")
+		t.eq(Config.arenaName("Nope"), "Nope") -- unknown id falls back to itself
+	end)
+
+	t.test("knee-deep liquid (wading slow + rings) only in Water and Candy", function()
+		t.eq(Config.arenaHasWater("City"), false)
+		t.eq(Config.arenaHasWater("Water"), true)
+		t.eq(Config.arenaHasWater("Candy"), true)
+		t.eq(Config.arenaHasWater("Nope"), false)
+		t.eq(Config.arenaHasWater(nil), false)
+	end)
+
 	t.test("jump pads clear the tallest roof beside a pad (Bank parapet 19.2)", function()
 		local g = 196.2 -- Workspace.Gravity default
 		local apex = Config.Pads.jumpVelocity ^ 2 / (2 * g)
