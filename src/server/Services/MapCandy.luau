@@ -52,7 +52,7 @@ end
 
 -- Palette -------------------------------------------------------------------
 local CHOC_DARK = C(70, 38, 20)
-local CHOC = C(105, 58, 28)
+local CHOC = C(122, 66, 32)
 local CHOC_MILK = C(150, 92, 52)
 local CARAMEL = C(220, 155, 75)
 local WAFER = C(228, 186, 128)
@@ -88,8 +88,9 @@ end
 local LIQUID_BOTTOM = 0.08 -- clear of the bed parts (tops <= 0.045)
 local function chocolate(parent: Instance, name: string, x1: number, x2: number, z1: number, z2: number, top: number): BasePart
 	local p = flat(parent, name, V(x2 - x1, top - LIQUID_BOTTOM, z2 - z1), CF((x1 + x2) / 2, (LIQUID_BOTTOM + top) / 2, (z1 + z2) / 2), CHOC, M.SmoothPlastic)
-	p.Reflectance = 0.18
-	p.Transparency = 0.08
+	-- Opaque, barely glossy: any transparency or reflectance let the sky and
+	-- the pink haze through and read grey in Studio (2026-12-07 playtest).
+	p.Reflectance = 0.04
 	return p
 end
 
@@ -588,7 +589,6 @@ local function buildRiver(root: Instance, m: { [string]: any })
 			local x, zEnd = xs * 30, zs * 57
 			pipe(f, V(x, 26, zs * 112), V(x, 26, zEnd), 3.2, CHERRY, WHITE, 5)
 			local fall = deco(f, "ChocoFall", V(2.4, 25 - D, 1.4), CF(x, (25 + D) / 2, zEnd), CHOC, M.SmoothPlastic)
-			fall.Reflectance = 0.15
 			fall.CastShadow = false
 			cyl(f, "ChocoFoam", V(0.06, 7, 7), CF(x, SURF, zEnd) * UP, CHOC_MILK).CastShadow = false
 			for i = 1, 3 do
@@ -833,12 +833,12 @@ function MapCandy.lighting()
 		return e
 	end
 	local atm = effect("Atmosphere", "Atmosphere")
-	atm.Density = 0.26
+	atm.Density = 0.2
 	atm.Offset = 0.1
 	atm.Color = C(255, 210, 230)
 	atm.Decay = C(255, 190, 170)
 	atm.Glare = 0.2
-	atm.Haze = 0.9
+	atm.Haze = 0.5
 	local bloom = effect("BloomEffect", "Bloom")
 	bloom.Intensity = 0.4
 	bloom.Size = 24
