@@ -27,7 +27,7 @@ end
 
 -- Water spec for the arena in play, or nil when it has no water.
 local function waterSpec(): Wading.Spec?
-	if MapService and MapService.currentArena() == "Water" then
+	if MapService and Config.arenaHasWater(MapService.currentArena()) then
 		return Config.Map.water
 	end
 	return nil

@@ -6,6 +6,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local MapBuildings = require(script.Parent.MapBuildings)
 local MapWater = require(script.Parent.MapWater)
+local MapCandy = require(script.Parent.MapCandy)
 local Remotes = require(script.Parent.Remotes)
 
 export type Kitchen = {
@@ -29,6 +30,7 @@ type Theme = { build: (Instance, { [string]: any }) -> (), lighting: () -> () }
 local THEMES: { [string]: Theme } = {
 	City = { build = MapBuildings.buildCityTheme, lighting = MapBuildings.cityLighting },
 	Water = { build = MapWater.buildTheme, lighting = MapWater.lighting },
+	Candy = { build = MapCandy.buildTheme, lighting = MapCandy.lighting },
 }
 local themesEnabled = false -- false when the place ships its own Workspace.Arena
 local currentArena: string = Config.DefaultArena

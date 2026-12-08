@@ -17,6 +17,7 @@ local GOLD = Color3.fromRGB(255, 200, 60)
 local COLORS: { [string]: Color3 } = {
 	City = Color3.fromRGB(70, 80, 105),
 	Water = Color3.fromRGB(0, 130, 175),
+	Candy = Color3.fromRGB(205, 70, 140),
 }
 
 function ArenaVotePanel.start()
@@ -40,7 +41,7 @@ function ArenaVotePanel.start()
 	panel.Visible = false
 	panel.Parent = gui
 	local limit = Instance.new("UISizeConstraint")
-	limit.MaxSize = Vector2.new(460, 58)
+	limit.MaxSize = Vector2.new(640, 58) -- three arenas (2026-12-07)
 	limit.Parent = panel
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0, 10)

@@ -2,7 +2,8 @@
 -- Splashes while wading (Jim 2026-11-04: Water World water should do
 -- something). The server sets the "Wading" attribute on a character standing
 -- in knee-deep water (StatusService + Shared/Rules/Wading); here every client
--- sprays white droplets at the waterline while that character moves.
+-- sprays droplets at the waterline while that character moves (white water;
+-- chocolate in Candy Factory, Jim 2026-12-07).
 -- Visual only, no sound (Config.Audio has no splash id yet).
 
 local Players = game:GetService("Players")
@@ -10,6 +11,13 @@ local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Net = require(ReplicatedStorage.Shared.Net)
+
+-- Droplet colour per arena: white water, chocolate in Candy Factory.
+local SPLASH_COLORS: { [string]: Color3 } = {
+	Candy = Color3.fromRGB(110, 62, 32),
+}
+local WATER_SPLASH = Color3.fromRGB(235, 250, 255)
 
 local Splash = {}
 
@@ -70,7 +78,10 @@ local function emitterFor(model: Model, root: BasePart, humanoid: Humanoid): Par
 end
 
 function Splash.start()
+	local state = ReplicatedStorage:WaitForChild(Net.MatchStateFolder)
 	while true do
+		local arenaId = state:GetAttribute("Arena")
+		local splashColor = ColorSequence.new(SPLASH_COLORS[if type(arenaId) == "string" then arenaId else ""] or WATER_SPLASH)
 		for _, model in actorModels() do
 			local root = model:FindFirstChild("HumanoidRootPart")
 			local humanoid = model:FindFirstChildOfClass("Humanoid")
@@ -79,7 +90,9 @@ function Splash.start()
 				local v = root.AssemblyLinearVelocity
 				local moving = Vector3.new(v.X, 0, v.Z).Magnitude > MOVING_SPEED
 				if wading or emitters[model] then
-					emitterFor(model, root, humanoid).Enabled = wading and moving
+					local e = emitterFor(model, root, humanoid)
+					e.Color = splashColor
+					e.Enabled = wading and moving
 				end
 			end
 		end

@@ -10,14 +10,22 @@ local function last(n: number): number
 end
 
 return function(t)
-	t.test("config lists City and Water, default City", function()
-		t.eq(#Config.Arenas, 2)
+	t.test("config lists City, Water and Candy, default City", function()
+		t.eq(#Config.Arenas, 3)
 		t.eq(Config.Arenas[1].id, "City")
 		t.eq(Config.Arenas[2].id, "Water")
+		t.eq(Config.Arenas[3].id, "Candy")
 		t.eq(Config.DefaultArena, "City")
 		for _, a in Config.Arenas do
 			t.truthy(type(a.displayName) == "string" and #a.displayName > 0, a.id .. " displayName")
 		end
+	end)
+
+	t.test("three-way tie picks among all three", function()
+		local ids = { "City", "Water", "Candy" }
+		local votes = { a = "City", b = "Water", c = "Candy" }
+		t.eq(ArenaVote.winner(votes, ids, "City", last), "Candy")
+		t.eq(ArenaVote.winner({ a = "Candy", b = "Candy", c = "Water" }, ids, "City", first), "Candy")
 	end)
 
 	t.test("counts ignore unknown arena ids", function()

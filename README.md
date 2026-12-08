@@ -43,6 +43,7 @@ pads). Only the look around them changes (`Arena.Theme`):
 |---|---|---|
 | CITY STREETS | `MapBuildings.buildCityTheme` | streets, shops, park, bridge |
 | WATER WORLD | `MapWater.buildTheme` | beach boardwalk, lagoon, docks, boats, ocean, beach restaurants |
+| CANDY FACTORY | `MapCandy.buildTheme` | peppermint street, knee-deep chocolate river (slows like water), cookie islands, wafer bridge, candy shops, donut-floaty pickups |
 
 While players wait and during the countdown, a **VOTE FOR THE ARENA** panel
 sits under the score bar. Most votes wins, a tie is picked at random, no votes
@@ -50,7 +51,7 @@ keeps the current arena (`Shared/Rules/ArenaVote`). The swap happens at match
 start; unused themes wait in `ServerStorage.ArenaThemes`. A custom
 `Workspace.Arena` (step 5 below) turns the vote off.
 
-Check an arena offline: `lune run tools/arena-check/run City` or `... Water`.
+Check an arena offline: `lune run tools/arena-check/run City`, `... Water` or `... Candy`.
 
 ## Characters
 
